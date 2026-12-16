@@ -1,0 +1,24 @@
+{
+  "allOrNone": false,
+  "compositeRequest": [
+    {
+      "method": "PATCH",
+      "url": "/services/data/v60.0/sobjects/Order__c/EBS_Order_Number__c/600123",
+      "referenceId": "ord_600123",
+      "body": {
+        "Status__c": "SHIPPED",
+        "Carrier__c": "UPS",
+        "Tracking_Number__c": "1Z999AA10123456784",
+        "Ship_Date__c": "2026-01-22"
+      }
+    },
+    {
+      "method": "PATCH",
+      "url": "/services/data/v60.0/sobjects/Order__c/EBS_Order_Number__c/600124",
+      "referenceId": "ord_600124",
+      "body": {
+        "Status__c": "BOOKED"
+      }
+    }
+  ]
+}

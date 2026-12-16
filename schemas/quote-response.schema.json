@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quote-response.schema.json",
+  "title": "EBS Quote result posted back to Salesforce",
+  "type": "object",
+  "required": ["correlationId", "opportunityId", "status", "currency"],
+  "properties": {
+    "correlationId": { "type": "string", "format": "uuid" },
+    "opportunityId": { "type": "string" },
+    "quoteNumber":   { "type": "string" },
+    "status":        { "enum": ["CREATED", "FAILED"] },
+    "totalAmount":   { "type": "number", "minimum": 0 },
+    "currency":      { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "createdDate":   { "type": "string", "format": "date-time" },
+    "errorMessage":  { "type": "string" }
+  },
+  "if":   { "properties": { "status": { "const": "CREATED" } } },
+  "then": { "required": ["quoteNumber", "totalAmount"] },
+  "else": { "required": ["errorMessage"] }
+}

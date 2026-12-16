@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "new-hire.schema.json",
+  "title": "Canonical worker event sent downstream from Fusion HCM",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventType", "personNumber", "firstName", "lastName", "hireDate"],
+  "properties": {
+    "eventType":      { "enum": ["NEW_HIRE", "ASSIGNMENT_CHANGE", "TERMINATION"] },
+    "personNumber":   { "type": "string", "pattern": "^[0-9]+$" },
+    "firstName":      { "type": "string", "minLength": 1 },
+    "lastName":       { "type": "string", "minLength": 1 },
+    "hireDate":       { "type": "string", "format": "date" },
+    "jobCode":        { "type": "string" },
+    "department":     { "type": "string" },
+    "location":       { "type": "string" },
+    "employmentType": { "enum": ["Employee", "Contingent Worker"] }
+  }
+}

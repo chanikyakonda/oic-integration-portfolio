@@ -1,5 +1,6 @@
 {
   "opportunityId": "006XXXXXXXXXXXX",
+  "version": 1,
   "accountId": "001XXXXXXXXXXXX",
   "currency": "USD",
   "lines": [
@@ -14,5 +15,5 @@
       "unitPrice": 3500.00
     }
   ],
-  "requestedBy": "sales.rep@company.com"
+  "requestedBy": "sales.rep@example.com"
 }

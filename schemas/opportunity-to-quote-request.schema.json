@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "opportunity-to-quote-request.schema.json",
+  "title": "Salesforce Opportunity to EBS Quote request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["opportunityId", "accountId", "currency", "lines"],
+  "properties": {
+    "opportunityId": { "type": "string", "pattern": "^006[A-Za-z0-9]{12}([A-Za-z0-9]{3})?$" },
+    "version":       { "type": "integer", "minimum": 1, "default": 1 },
+    "accountId":     { "type": "string", "pattern": "^001[A-Za-z0-9]{12}([A-Za-z0-9]{3})?$" },
+    "currency":      { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "requestedBy":   { "type": "string", "format": "email" },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["itemNumber", "quantity", "unitPrice"],
+        "properties": {
+          "itemNumber": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]{4}$" },
+          "quantity":   { "type": "number", "exclusiveMinimum": 0 },
+          "unitPrice":  { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

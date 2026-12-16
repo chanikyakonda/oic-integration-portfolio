@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Lint
+        run: ruff check .
+      - name: Contract + unit tests
+        run: pytest -q
+      - name: Smoke-run reference tools on samples
+        run: |
+          python tools/transform_opportunity.py salesforce-ebs/samples/opportunity-to-quote-request.json
+          python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv

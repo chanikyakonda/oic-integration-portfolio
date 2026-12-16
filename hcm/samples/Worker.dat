@@ -1,0 +1,11 @@
+COMMENT Simplified HDL new-hire example. Mock data.
+METADATA|Worker|SourceSystemOwner|SourceSystemId|EffectiveStartDate|PersonNumber|StartDate|ActionCode
+MERGE|Worker|PORTFOLIO|W_1015008|2026/01/20|1015008|2026/01/20|HIRE
+METADATA|PersonName|SourceSystemOwner|SourceSystemId|PersonId(SourceSystemId)|EffectiveStartDate|LegislationCode|NameType|FirstName|LastName
+MERGE|PersonName|PORTFOLIO|PN_1015008|W_1015008|2026/01/20|US|GLOBAL|John|Doe
+METADATA|WorkRelationship|SourceSystemOwner|SourceSystemId|PersonId(SourceSystemId)|LegalEmployerName|DateStart|WorkerType|PrimaryFlag|ActionCode
+MERGE|WorkRelationship|PORTFOLIO|WR_1015008|W_1015008|Example US LE|2026/01/20|E|Y|HIRE
+METADATA|WorkTerms|SourceSystemOwner|SourceSystemId|PeriodOfServiceId(SourceSystemId)|EffectiveStartDate|EffectiveEndDate|AssignmentType|ActionCode|BusinessUnitShortCode
+MERGE|WorkTerms|PORTFOLIO|ET_1015008|WR_1015008|2026/01/20|4712/12/31|ET|HIRE|US_BU
+METADATA|Assignment|SourceSystemOwner|SourceSystemId|WorkTermsAssignmentId(SourceSystemId)|EffectiveStartDate|EffectiveEndDate|AssignmentType|ActionCode|BusinessUnitShortCode|JobCode|DepartmentName|LocationCode|AssignmentStatusTypeCode
+MERGE|Assignment|PORTFOLIO|E_1015008|ET_1015008|2026/01/20|4712/12/31|E|HIRE|US_BU|IT_ARCH|IT|US-TX|ACTIVE_PROCESS

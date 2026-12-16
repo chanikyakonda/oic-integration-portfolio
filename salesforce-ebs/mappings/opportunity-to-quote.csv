@@ -1,0 +1,12 @@
+source_field,target_field,transform,required,validation,notes
+opportunityId,XX_INT_QUOTE_STG.SOURCE_REF,direct,Y,starts with 006 and is 15 or 18 chars,Also used as dedup key with version
+version,XX_INT_QUOTE_STG.SOURCE_VERSION,direct (default 1),N,integer >= 1,Increments on resubmission
+accountId,QTE_HEADER.CUST_ACCOUNT_ID,lookup SF_ACCOUNT_TO_EBS_CUSTOMER,Y,must resolve to active account,Business fault if not found
+currency,QTE_HEADER.CURRENCY_CODE,uppercase,Y,ISO 4217 3-letter,
+lines[].itemNumber,QTE_LINE.INVENTORY_ITEM_ID,lookup by SEGMENT1 in MTL_SYSTEM_ITEMS_B,Y,item must be orderable,
+lines[].quantity,QTE_LINE.QUANTITY,direct,Y,> 0,
+lines[].unitPrice,QTE_LINE.LINE_LIST_PRICE,round to 2 decimals,Y,>= 0,Compared with EBS price list; variance logged
+(computed),XX_INT_QUOTE_STG.TOTAL_AMOUNT,sum(quantity * unitPrice),Y,matches SF amount within 0.01,
+requestedBy,QTE_HEADER.ATTRIBUTE1,lowercase email,N,valid email,Audit only
+(constant),QTE_HEADER.QUOTE_SOURCE_CODE,'SALESFORCE',Y,,
+(lookup),QTE_HEADER.ORG_ID,lookup ENV_CONFIG.OPERATING_UNIT,Y,,Environment-specific
