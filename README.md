@@ -1,6 +1,13 @@
-# Oracle Integration Cloud (OIC) — Enterprise Integration Portfolio
+<div align="center">
+
+# Oracle Integration Cloud — Enterprise Integration Portfolio
+
+**Designed, documented and tested like production: contract-first integrations across Oracle EBS, Fusion HCM and Salesforce.**
 
 [![CI](https://github.com/chanikyakonda/oic-integration-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/chanikyakonda/oic-integration-portfolio/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-58%20passing-2EA44F)
+![License](https://img.shields.io/badge/license-MIT-blue)
+<br/>
 ![OIC](https://img.shields.io/badge/Oracle%20Integration%20Cloud-Gen2%20%7C%20Gen3-F80000)
 ![EBS](https://img.shields.io/badge/Oracle%20EBS-R12-F80000)
 ![Fusion HCM](https://img.shields.io/badge/Fusion-HCM-F80000)
@@ -8,21 +15,29 @@
 ![PL/SQL](https://img.shields.io/badge/PL%2FSQL-staging%20%26%20APIs-336791)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB)
 
-Reference architectures, design decisions, and **working, tested artifacts** for
-enterprise integrations between **Oracle Integration Cloud**, **Oracle E-Business Suite R12**,
-**Oracle Fusion HCM**, **Salesforce** (Sales Cloud and Commerce Cloud), and partner systems.
+[Architecture](#architecture) · [Flagship flow](#flagship) · [Error handling](#errors) · [All flows](#flows) · [Run it](#run) · [About me](#about)
 
-Every flow here is delivered the way it would be on a real project, with:
+</div>
+
+---
+
+## 📊 At a glance
+
+| 5 | 3 | 9 | 58 | 2 | 2 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **integration flows** | **JSON Schemas** enforced in CI | **sample payloads**, incl. failures | **automated tests** | **architecture decision records** | **PL/SQL packages** (error framework + ASO wrapper) |
+
+Every flow ships the way it would on a real project:
 
 | Artifact | What it shows |
 |---|---|
-| Sequence diagram | Who calls whom, sync vs async, where state lives |
-| Field-level mapping spec | Source → target, transforms, defaults, validation rules |
-| JSON Schemas | Contract-first design, enforced in CI |
-| Sample payloads | Happy path **and** failure responses |
-| PL/SQL | Staging tables, API wrappers, error log and reprocess framework |
-| Python reference implementation | The mapping and validation logic, unit-tested |
-| ADRs | *Why* the design is the way it is |
+| 🔀 Sequence diagram | Who calls whom, sync vs async, where state lives |
+| 🗺️ Field-level mapping spec | Source → target, transforms, defaults, validation rules |
+| 📜 JSON Schemas | Contract-first design, enforced in CI |
+| 📦 Sample payloads | Happy path **and** failure responses |
+| 🗄️ PL/SQL | Staging tables, API wrappers, error log and reprocess framework |
+| 🐍 Python reference implementation | The mapping and validation logic, unit-tested |
+| 🧭 ADRs | *Why* the design is the way it is |
 
 > ⚠️ All examples use mock data and simplified flows. No client or employer code, data, or endpoints are included.
 
@@ -36,14 +51,16 @@ Every flow here is delivered the way it would be on a real project, with:
 | **Architectural judgement** | [docs/adr/](docs/adr) | Each decision recorded with its context, choice and consequences |
 | **Production readiness** | [docs/error-handling-framework.md](docs/error-handling-framework.md) + [plsql/packages/](plsql/packages) | Fault taxonomy, retry with backoff, error hospital, reprocessing |
 | **Data mapping rigor** | [salesforce-ebs/mappings/opportunity-to-quote.csv](salesforce-ebs/mappings/opportunity-to-quote.csv) | Field-level spec: transforms, defaults, validation rules |
-| **Code quality** | [tools/](tools) + [tests/](tests) | Typed Python, pytest suite, lint and schema checks gated in CI |
+| **Code quality** | [tools/](tools) + [tests/](tests) | Python reference code, pytest suite, lint and schema checks gated in CI |
 | **Legacy modernization** | [docs/soa-to-oic-migration.md](docs/soa-to-oic-migration.md) | Assess → map patterns → build → cut over, with lessons learned |
 
 **What this demonstrates:** I design integrations end to end — contract, mapping, orchestration, database layer, error handling, testing and CI — and I document *why*, not just *what*.
 
 ---
 
-## Architecture at a glance
+<a id="architecture"></a>
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
@@ -86,7 +103,81 @@ Full write-up: [docs/architecture.md](docs/architecture.md)
 
 ---
 
-## Featured flows
+<a id="flagship"></a>
+
+## ⭐ Flagship flow: Salesforce Opportunity → EBS Quote
+
+A sales rep clicks *Create Quote* in Salesforce; an Oracle ASO quote is created in EBS and the quote number lands back on the Opportunity — without the rep ever opening EBS.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant SF as Salesforce
+    participant OIC as OIC (SF_OPP_TO_QUOTE)
+    participant STG as EBS XX_INT_QUOTE_STG
+    participant PKG as XX_INT_QUOTE_PKG
+    participant ASO as ASO_QUOTE_PUB
+
+    SF->>OIC: POST /quotes (opportunity JSON, OAuth2)
+    OIC->>OIC: Validate against JSON Schema
+    alt contract invalid
+        OIC-->>SF: 400 + field errors
+    end
+    OIC->>STG: Insert row (dedup on opportunityId + version)
+    OIC-->>SF: 202 Accepted {correlationId}
+    OIC->>PKG: PROCESS(stg_id) via Agent
+    PKG->>PKG: Resolve customer, items, price list (lookups)
+    PKG->>ASO: Create_Quote(header, lines)
+    ASO-->>PKG: quote_number / FND messages
+    PKG->>STG: status = CREATED | FAILED
+    OIC->>SF: PATCH Opportunity (Quote_Number__c, Quote_Status__c)
+```
+
+**Why it's built this way**
+- **Stage, then apply** — OIC never calls EBS public APIs directly; it lands data in a staging table and a PL/SQL wrapper applies it ([ADR-0001](docs/adr/0001-stage-then-apply.md)).
+- **Async acknowledgement** — Salesforce gets a `202` with a correlation ID right away instead of waiting on ASO ([ADR-0002](docs/adr/0002-async-acknowledgement.md)).
+- **Idempotent** — `opportunityId + version` is de-duplicated before any EBS API is called, so retries can't create duplicate quotes.
+- **No silent overrides** — line totals are recomputed and compared with Salesforce; a mismatch is a business fault, not a quiet fix.
+
+Full detail, mapping spec and payloads: [salesforce-ebs/README.md](salesforce-ebs/README.md)
+
+---
+
+<a id="errors"></a>
+
+## 🚑 Error handling that ops can run
+
+Most integration failures are boring. The goal is to make them **visible, classified, and fixable without a developer**.
+
+```mermaid
+flowchart TD
+    A[Integration step fails] --> B{Scope fault handler}
+    B --> C[Classify fault]
+    C -->|Transient| D{Retries left?}
+    D -->|Yes| E[Wait 2^n s] --> A
+    D -->|No| F[Log to XX_INT_ERRORS]
+    C -->|Business / Contract| F
+    C -->|System| G[Alert on-call + pause schedule] --> F
+    F --> H[Notify owner with business key]
+    H --> I[Ops fixes data]
+    I --> J[Reprocess: set status = RETRY]
+    J --> K[Scheduled reprocessor picks up row] --> A
+```
+
+| Fault class | Example | Handling |
+|---|---|---|
+| **Transient** | HTTP 429/503, agent timeout, DB lock | Exponential backoff (2s, 4s, 8s), then error hospital |
+| **Business** | Unknown item, inactive customer | No retry — readable message to the data owner, reprocess after fix |
+| **Contract** | Schema violation | No retry — `400` with field-level errors to the sender |
+| **System** | Expired certificate, bad credentials | Page on-call, pause the schedule |
+
+Implemented in [PL/SQL](plsql/packages/xx_int_error_pkg.pkb) and [Python](tools/retry.py) (unit-tested). Full framework: [docs/error-handling-framework.md](docs/error-handling-framework.md)
+
+---
+
+<a id="flows"></a>
+
+## 🔁 Featured flows
 
 | # | Flow | Pattern | Systems | Deep dive |
 |---|---|---|---|---|
@@ -98,25 +189,46 @@ Full write-up: [docs/architecture.md](docs/architecture.md)
 
 ---
 
-## Engineering practices shown here
+## 🛠️ Engineering practices
 
 - **Contract-first:** every payload has a JSON Schema in [`schemas/`](schemas), and CI fails if a sample drifts from its contract.
-- **Idempotency:** each inbound message carries a business key (`opportunityId` + `version`) and is de-duplicated in the staging table before any EBS API is called.
-- **Error hospital:** one global fault handler, a central error table, retry with exponential backoff for transient faults, and one-click reprocessing for business faults. See [docs/error-handling-framework.md](docs/error-handling-framework.md).
-- **Observability:** OIC tracking fields carry business identifiers (quote number, person number, file name), so support can search by what the business knows.
-- **Security:** OAuth2 client credentials, certificate-based SFTP, no credentials in code, and the OIC Agent for on-premise access with no inbound firewall holes.
-- **Migration discipline:** a repeatable SOA Suite → OIC playbook. See [docs/soa-to-oic-migration.md](docs/soa-to-oic-migration.md).
+- **Idempotency:** each inbound message carries a business key and is de-duplicated in staging before any EBS API is called.
+- **Error hospital:** one global fault handler, a central error table, retry with backoff for transient faults, one-click reprocessing for business faults.
+- **Observability:** OIC tracking fields carry business identifiers (quote number, person number, file name), so support searches by what the business knows.
+- **Security:** OAuth2 client credentials, certificate-based SFTP, no credentials in code, OIC Agent for on-premise access with no inbound firewall holes.
+- **Migration discipline:** a repeatable SOA Suite → OIC playbook — [docs/soa-to-oic-migration.md](docs/soa-to-oic-migration.md).
+
+### Quality gate on every push
+
+```mermaid
+flowchart LR
+    P[git push] --> L[ruff lint] --> S[Samples validated<br/>against JSON Schemas] --> U[Unit tests<br/>mapping · retry · catalog] --> R[Smoke-run tools<br/>on sample files] --> G((✅ green))
+```
 
 ---
 
-## Repository structure
+<a id="run"></a>
+
+## 🚀 Run it in 60 seconds
+
+```bash
+git clone https://github.com/chanikyakonda/oic-integration-portfolio.git && cd oic-integration-portfolio
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q                                    # 58 tests
+python tools/transform_opportunity.py salesforce-ebs/samples/opportunity-to-quote-request.json
+python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
+```
+
+<details>
+<summary><b>📁 Repository structure</b></summary>
 
 ```
 .
 ├── docs/
 │   ├── architecture.md              # Landscape, connectivity, environments
 │   ├── error-handling-framework.md  # Fault taxonomy, retry, error hospital, reprocess
-│   ├── soa-to-oic-migration.md      # Assessment → rebuild → cutover playbook
+│   ├── soa-to-oic-migration.md      # Assess → build → cutover playbook
 │   └── adr/                         # Architecture Decision Records
 ├── salesforce-ebs/
 │   ├── README.md                    # Flows 1–3, sequence diagrams
@@ -137,42 +249,38 @@ Full write-up: [docs/architecture.md](docs/architecture.md)
 └── .github/workflows/ci.yml         # Lint + schema validation + tests
 ```
 
----
-
-## Run it locally
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-pytest -q                                    # all tests
-python tools/transform_opportunity.py salesforce-ebs/samples/opportunity-to-quote-request.json
-python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
-```
+</details>
 
 ---
 
-## Technologies
+## 🧰 Technologies
 
-**Integration:** Oracle Integration Cloud Gen2/Gen3, OIC Agent, OCI File Server, SFTP, REST, SOAP/WSDL, JSON, XML, XSLT
-**Oracle apps:** EBS R12 (ASO, OM, INV, PL/SQL APIs, concurrent programs), Fusion HCM (REST, Atom feeds, HDL, BI Publisher)
-**Salesforce:** Sales Cloud (REST, Composite API, Platform Events), Commerce Cloud (OCAPI / SCAPI)
-**Security:** OAuth2, mutual TLS, PGP, certificate management
-**Tooling:** Python, pytest, GitHub Actions, Git
+| Area | Stack |
+|---|---|
+| **Integration** | Oracle Integration Cloud Gen2/Gen3, OIC Agent, OCI File Server, SFTP, REST, SOAP/WSDL, JSON, XML, XSLT |
+| **Oracle apps** | EBS R12 (ASO, OM, INV, PL/SQL APIs, concurrent programs), Fusion HCM (REST, Atom feeds, HDL, BI Publisher) |
+| **Salesforce** | Sales Cloud (REST, Composite API, Platform Events), Commerce Cloud (OCAPI / SCAPI) |
+| **Security** | OAuth2, mutual TLS, PGP, certificate management |
+| **Engineering** | Python, pytest, ruff, JSON Schema, GitHub Actions, Git |
 
 ---
 
-## About me
+<a id="about"></a>
+
+## 👋 About me
 
 **Chanikya Konda** — Senior Technology Architect, enterprise integration.
 
 I build and run the integrations that connect ERP, HCM, retail and CRM platforms, from design through production support:
 
 - **Oracle Integration Cloud** — REST, scheduled and file-based orchestrations, OIC Agent, fault handling
-- **Oracle Retail / ReSA, EBS R12, Fusion** — PL/SQL APIs, staging-table patterns, data readiness and reconciliation
+- **Oracle EBS, Fusion and Oracle Retail** — PL/SQL APIs, staging-table patterns, data readiness and reconciliation
 - **EDI-to-ERP** — partner files and B2B transactions mapped into ERP order and supplier flows
-- **Python middleware** — integration frameworks deployed across multiple Linux environments, orchestrated with AppWorx
+- **Python middleware** — integration frameworks deployed and scheduled across multiple Linux environments
 - **AI-assisted engineering** — Claude Code as my day-to-day development environment for design, code, tests and docs
 
-📫 [LinkedIn](https://www.linkedin.com/in/chanikyakonda/) · happy to walk through any flow in this repo.
+📫 **[Connect on LinkedIn](https://www.linkedin.com/in/chanikyakonda/)** — happy to walk through any flow in this repo.
 
-Licensed under the [MIT License](LICENSE).
+---
+
+<div align="center"><sub>Licensed under the <a href="LICENSE">MIT License</a> · ⭐ Star the repo if it was useful</sub></div>
