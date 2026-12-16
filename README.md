@@ -5,7 +5,7 @@
 **Designed, documented and tested like production: contract-first integrations across Oracle EBS, Fusion HCM and Salesforce.**
 
 [![CI](https://github.com/chanikyakonda/oic-integration-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/chanikyakonda/oic-integration-portfolio/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-58%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-49%20passing-2EA44F)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 <br/>
 ![OIC](https://img.shields.io/badge/Oracle%20Integration%20Cloud-Gen2%20%7C%20Gen3-F80000)
@@ -23,7 +23,7 @@
 
 ## 📊 At a glance
 
-| 5 | 3 | 9 | 58 | 2 | 2 |
+| 5 | 3 | 9 | 49 | 2 | 2 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | **integration flows** | **JSON Schemas** enforced in CI | **sample payloads**, incl. failures | **automated tests** | **architecture decision records** | **PL/SQL packages** (error framework + ASO wrapper) |
 
@@ -215,7 +215,7 @@ flowchart LR
 git clone https://github.com/chanikyakonda/oic-integration-portfolio.git && cd oic-integration-portfolio
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                                    # 58 tests
+pytest -q                                    # 49 tests
 python tools/transform_opportunity.py salesforce-ebs/samples/opportunity-to-quote-request.json
 python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
 ```
