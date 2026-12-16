@@ -1,0 +1,15 @@
+RECORD_TYPE,FIELD,START,LENGTH,TYPE,IMPLIED_DECIMALS,TARGET,NOTES
+H,REC_TYPE,1,1,CHAR,,,H = order header
+H,ORDER_TYPE,2,2,CHAR,,record type,SO -> salesOrder; TO -> transferOrder
+H,ORDER_NO,4,10,CHAR,,externalId,LEG-<type>-<order no>
+H,ORDER_DATE,14,7,DATE,,tranDate,CYYMMDD (C=0 19xx; C=1 20xx)
+H,CUSTOMER_NO,21,8,CHAR,,entity.externalId,CUST-<customer no>; blank for TO
+H,FROM_WHSE,29,4,CHAR,,location.externalId,WH-<warehouse>
+H,TO_WHSE,33,4,CHAR,,transferLocation.externalId,TO only; must differ from FROM_WHSE
+H,STATUS,37,1,CHAR,,status,O = open; C = cancelled -> closed
+D,REC_TYPE,1,1,CHAR,,,D = order detail
+D,ORDER_NO,2,10,CHAR,,(join to header),
+D,LINE_NO,12,3,NUM,0,item.items[].line,
+D,ITEM_NO,15,15,CHAR,,item.items[].item.externalId,
+D,QTY,30,7,NUM,0,item.items[].quantity,
+D,PRICE,37,9,NUM,2,item.items[].rate,SO only; 2 implied decimals

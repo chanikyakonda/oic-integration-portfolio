@@ -1,0 +1,17 @@
+X12_SEGMENT,X12_ELEMENT,DESCRIPTION,TARGET_FIELD,TRANSFORM,VALIDATION
+ISA,ISA06,Interchange sender ID,partnerId,Trim; resolve to ERP customer via TRADING_PARTNER lookup,Unknown partner rejects interchange
+BEG,BEG02,Purchase order type code,orderType,SA->STANDARD; DS->DROP_SHIP; other->STANDARD,
+BEG,BEG03,Purchase order number,customerPoNumber,None,Required; duplicate PO for same partner is a business fault
+BEG,BEG05,Purchase order date,orderDate,CCYYMMDD -> ISO date,Required; valid date
+DTM,DTM02 (DTM01=002),Requested delivery date,requestedDeliveryDate,CCYYMMDD -> ISO date,Optional; must be >= orderDate
+N1,N102 (N101=ST),Ship-to name,shipTo.name,None,
+N1,N104 (N101=ST),Ship-to location code,shipTo.locationCode,Resolve to ERP ship-to site via SHIP_TO lookup,Required
+N3,N301,Ship-to address line 1,shipTo.address1,None,
+N4,N401/N402/N403,Ship-to city / state / postal code,shipTo.city / state / postalCode,None,State 2 letters; postal 5 or 9 digits
+PO1,PO101,Line number,lines[].lineNumber,Integer,Unique within PO
+PO1,PO102,Quantity ordered,lines[].quantity,Decimal,> 0
+PO1,PO103,Unit of measure,lines[].uom,X12 UOM -> ERP UOM via UOM lookup,Must exist in lookup
+PO1,PO104,Unit price,lines[].unitPrice,Decimal,>= 0; compared to price list (tolerance in lookup)
+PO1,PO106/PO107 (BP),Buyer part number,lines[].buyerItem,Cross-reference to ERP item if vendor part missing,
+PO1,PO108/PO109 (VP),Vendor part number,lines[].vendorItem,Resolve to ERP inventory item,One of BP/VP must resolve
+CTT,CTT01,Number of line items,(control only),Compared to count of PO1 segments,Mismatch rejects the transaction set

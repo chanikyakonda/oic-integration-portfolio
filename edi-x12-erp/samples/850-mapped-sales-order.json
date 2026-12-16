@@ -1,0 +1,45 @@
+{
+  "partnerId": "BUYERCO",
+  "customerPoNumber": "PO-48213",
+  "orderType": "STANDARD",
+  "orderDate": "2026-12-15",
+  "requestedDeliveryDate": "2026-12-22",
+  "shipTo": {
+    "name": "Example Outfitters DC 3",
+    "locationCode": "DC003",
+    "address1": "100 Example Way",
+    "city": "Springfield",
+    "state": "IL",
+    "postalCode": "62701"
+  },
+  "orderTotal": 768.5,
+  "lines": [
+    {
+      "lineNumber": 1,
+      "buyerItem": "BUY-55001",
+      "vendorItem": "ABC-1001",
+      "quantity": 24.0,
+      "uom": "EA",
+      "unitPrice": 18.5,
+      "lineAmount": 444.0
+    },
+    {
+      "lineNumber": 2,
+      "buyerItem": "BUY-55002",
+      "vendorItem": "XYZ-2002",
+      "quantity": 6.0,
+      "uom": "CS",
+      "unitPrice": 42.0,
+      "lineAmount": 252.0
+    },
+    {
+      "lineNumber": 3,
+      "buyerItem": "BUY-55003",
+      "vendorItem": "LMN-3003",
+      "quantity": 10.0,
+      "uom": "EA",
+      "unitPrice": 7.25,
+      "lineAmount": 72.5
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/edi-850-sales-order.schema.json",
+  "title": "ERP sales order created from an inbound X12 850",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["partnerId", "customerPoNumber", "orderType", "orderDate", "shipTo", "orderTotal", "lines"],
+  "properties": {
+    "partnerId": {"type": "string", "minLength": 1, "description": "ISA06 sender ID, resolved to an ERP customer via a partner lookup"},
+    "customerPoNumber": {"type": "string", "minLength": 1, "maxLength": 50},
+    "orderType": {"enum": ["STANDARD", "DROP_SHIP"]},
+    "orderDate": {"type": "string", "format": "date"},
+    "requestedDeliveryDate": {"type": "string", "format": "date"},
+    "shipTo": {
+      "type": "object",
+      "required": ["name", "locationCode"],
+      "properties": {
+        "name": {"type": "string"},
+        "locationCode": {"type": "string", "minLength": 1},
+        "address1": {"type": "string"},
+        "city": {"type": "string"},
+        "state": {"type": "string", "pattern": "^[A-Z]{2}$"},
+        "postalCode": {"type": "string", "pattern": "^[0-9]{5}(-[0-9]{4})?$"}
+      }
+    },
+    "orderTotal": {"type": "number", "minimum": 0},
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lineNumber", "quantity", "uom", "unitPrice", "lineAmount"],
+        "properties": {
+          "lineNumber": {"type": "integer", "minimum": 1},
+          "buyerItem": {"type": ["string", "null"]},
+          "vendorItem": {"type": ["string", "null"]},
+          "quantity": {"type": "number", "exclusiveMinimum": 0},
+          "uom": {"type": "string", "minLength": 2, "maxLength": 2},
+          "unitPrice": {"type": "number", "minimum": 0},
+          "lineAmount": {"type": "number", "minimum": 0}
+        }
+      }
+    }
+  }
+}

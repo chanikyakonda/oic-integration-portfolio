@@ -11,7 +11,9 @@ PAIRS = [
     ("salesforce-ebs/samples/opportunity-to-quote-request.json", "schemas/opportunity-to-quote-request.schema.json"),
     ("salesforce-ebs/samples/quote-response.json", "schemas/quote-response.schema.json"),
     ("hcm/samples/new-hire-payload.json", "schemas/new-hire.schema.json"),
+    ("edi-x12-erp/samples/850-mapped-sales-order.json", "schemas/edi-850-sales-order.schema.json"),
 ]
+SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__"}  # only the repo's own JSON, wherever it runs
 
 
 @pytest.mark.parametrize("sample,schema", PAIRS)
@@ -26,6 +28,9 @@ def test_schemas_are_valid(schema):
     Draft202012Validator.check_schema(json.loads(schema.read_text()))
 
 
-@pytest.mark.parametrize("path", sorted(p for p in ROOT.rglob("*.json") if ".git" not in p.parts))
+REPO_JSON = sorted(p for p in ROOT.rglob("*.json") if not SKIP_DIRS & set(p.relative_to(ROOT).parts))
+
+
+@pytest.mark.parametrize("path", REPO_JSON)
 def test_all_json_parses(path):
     json.loads(path.read_text())

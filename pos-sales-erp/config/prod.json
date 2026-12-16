@@ -1,0 +1,18 @@
+{
+  "environment": "prod",
+  "ledger": "US Primary Ledger",
+  "cost_center_prefix": "ST",
+  "inbound_dir": "/data/prod/pos/inbound",
+  "archive_dir": "/data/prod/pos/archive",
+  "error_dir": "/data/prod/pos/error",
+  "erp_endpoint": "https://erp.example.com/api/journals",
+  "gl_accounts": {
+    "net_sales": "01-4000-000",
+    "sales_tax": "01-2310-000",
+    "tender_clearing": {
+      "CASH": "01-1010-000",
+      "CARD": "01-1120-000",
+      "GIFT_CARD": "01-2400-000"
+    }
+  }
+}

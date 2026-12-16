@@ -6,3 +6,6 @@ __pycache__/
 .env
 *.pem
 *.key
+
+# Private list of client/employer/project names for tools/confidential_scan.py — never commit
+.confidential-terms

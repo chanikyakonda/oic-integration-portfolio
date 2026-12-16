@@ -9,12 +9,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Confidentiality scan
+        run: python tools/confidential_scan.py
       - name: Lint
         run: ruff check .
       - name: Contract + unit tests
@@ -23,3 +25,8 @@ jobs:
         run: |
           python tools/transform_opportunity.py salesforce-ebs/samples/opportunity-to-quote-request.json
           python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
+          python tools/edi_x12.py edi-x12-erp/samples/850-purchase-order.edi
+          python tools/pos_sales.py pos-sales-erp/samples/store-sales-0104.csv --env prod
+          python tools/legacy_to_netsuite.py legacy-netsuite/samples/order-extract.txt legacy-netsuite/samples/last-run-state.json
+          python tools/supplier_readiness.py fusion-supplier-import/samples
+          python tools/check_agents.py ai-dev-workflow/templates/agents

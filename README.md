@@ -1,11 +1,11 @@
 <div align="center">
 
-# Oracle Integration Cloud — Enterprise Integration Portfolio
+# Enterprise Integration Portfolio — OIC · EDI · ERP · Python
 
-**Designed, documented and tested like production: contract-first integrations across Oracle EBS, Fusion HCM and Salesforce.**
+**Designed, documented and tested like production: contract-first integrations across Oracle EBS, Fusion, NetSuite, Salesforce, EDI trading partners and retail POS.**
 
 [![CI](https://github.com/chanikyakonda/oic-integration-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/chanikyakonda/oic-integration-portfolio/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-49%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-123%20passing-2EA44F)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 <br/>
 ![OIC](https://img.shields.io/badge/Oracle%20Integration%20Cloud-Gen2%20%7C%20Gen3-F80000)
@@ -13,9 +13,12 @@
 ![Fusion HCM](https://img.shields.io/badge/Fusion-HCM-F80000)
 ![Salesforce](https://img.shields.io/badge/Salesforce-Sales%20Cloud%20%7C%20SFCC-00A1E0)
 ![PL/SQL](https://img.shields.io/badge/PL%2FSQL-staging%20%26%20APIs-336791)
+![NetSuite](https://img.shields.io/badge/NetSuite-REST-1A4C8B)
+![EDI](https://img.shields.io/badge/EDI-X12-555555)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB)
+![Claude Code](https://img.shields.io/badge/Claude%20Code-AI--assisted-D97757)
 
-[Architecture](#architecture) · [Flagship flow](#flagship) · [Error handling](#errors) · [All flows](#flows) · [Run it](#run) · [About me](#about)
+[Architecture](#architecture) · [Flagship flow](#flagship) · [Error handling](#errors) · [All flows](#flows) · [More projects](#more) · [Run it](#run) · [About me](#about)
 
 </div>
 
@@ -23,9 +26,9 @@
 
 ## 📊 At a glance
 
-| 5 | 3 | 9 | 49 | 2 | 2 |
+| 10 | 4 | 17 | 123 | 2 | 0 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **integration flows** | **JSON Schemas** enforced in CI | **sample payloads**, incl. failures | **automated tests** | **architecture decision records** | **PL/SQL packages** (error framework + ASO wrapper) |
+| **integration flows and projects** | **JSON Schemas** enforced in CI | **sample files**, incl. failure cases | **automated tests** | **architecture decision records** | **secrets or client data** — scanned on every push |
 
 Every flow ships the way it would on a real project:
 
@@ -53,6 +56,7 @@ Every flow ships the way it would on a real project:
 | **Data mapping rigor** | [salesforce-ebs/mappings/opportunity-to-quote.csv](salesforce-ebs/mappings/opportunity-to-quote.csv) | Field-level spec: transforms, defaults, validation rules |
 | **Code quality** | [tools/](tools) + [tests/](tests) | Python reference code, pytest suite, lint and schema checks gated in CI |
 | **Legacy modernization** | [docs/soa-to-oic-migration.md](docs/soa-to-oic-migration.md) | Assess → map patterns → build → cut over, with lessons learned |
+| **Breadth beyond OIC** | [More projects](#more) | EDI X12, retail POS middleware, legacy → NetSuite, Fusion supplier loads, AI-assisted engineering |
 
 **What this demonstrates:** I design integrations end to end — contract, mapping, orchestration, database layer, error handling, testing and CI — and I document *why*, not just *what*.
 
@@ -202,8 +206,24 @@ Implemented in [PL/SQL](plsql/packages/xx_int_error_pkg.pkb) and [Python](tools/
 
 ```mermaid
 flowchart LR
-    P[git push] --> L[ruff lint] --> S[Samples validated<br/>against JSON Schemas] --> U[Unit tests<br/>mapping · retry · catalog] --> R[Smoke-run tools<br/>on sample files] --> G((✅ green))
+    P[git push] --> C[Confidentiality scan<br/>tokens · keys · IPs · emails] --> L[ruff lint] --> S[Samples validated<br/>against JSON Schemas] --> U[Unit tests<br/>mapping · retry · catalog] --> R[Smoke-run tools<br/>on sample files] --> G((✅ green))
 ```
+
+---
+
+<a id="more"></a>
+
+## 🧩 More projects
+
+Same standard as the flows above — diagram, spec, mock samples, tested code — in other technologies.
+
+| Project | What it shows | Tech | Tests |
+|---|---|---|:---:|
+| [**EDI X12 → ERP order-to-cash**](edi-x12-erp/README.md) | Parses interchanges using delimiters from ISA, validates ISA/GS/ST control numbers and counts, maps 850 → sales order, builds the 997 acknowledgement | X12 850 · 855 · 856 · 810 · 997, AS2/VAN | 11 |
+| [**Retail POS sales → ERP (Python middleware)**](pos-sales-erp/README.md) | Audits every transaction (items + tax = tenders), holds out-of-balance ones, posts one balanced GL journal per store-day; dev/test/prod configs; scheduler wrapper with exit codes | Python, Linux, cron / enterprise scheduler | 11 |
+| [**Legacy midrange → NetSuite order sync**](legacy-netsuite/README.md) | Layout-driven fixed-width parsing, CYYMMDD dates, implied decimals, SHA-256 delta detection, idempotent upserts by externalId for sales and transfer orders | IBM i-style extracts, Oracle SQL, NetSuite REST | 15 |
+| [**Fusion ERP supplier-site import with data readiness**](fusion-supplier-import/README.md) | Resolves CREATE vs UPDATE and site IDs before upload, blocks ambiguous matches, plain-English readiness report, FBDI-style import file | Fusion ERP, BI Publisher, FBDI, UCM, ESS | 11 |
+| [**AI-assisted engineering with Claude Code**](ai-dev-workflow/README.md) | Least-privilege subagents, hooks, human approval gates, and a confidentiality scanner that runs in CI | Claude Code, Python, GitHub Actions | 17 |
 
 ---
 
@@ -215,9 +235,11 @@ flowchart LR
 git clone https://github.com/chanikyakonda/oic-integration-portfolio.git && cd oic-integration-portfolio
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                                    # 49 tests
+pytest -q                                    # 123 tests
 python tools/transform_opportunity.py salesforce-ebs/samples/opportunity-to-quote-request.json
 python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
+python tools/edi_x12.py edi-x12-erp/samples/850-purchase-order.edi
+python tools/confidential_scan.py
 ```
 
 <details>
@@ -240,13 +262,18 @@ python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
 ├── oic/
 │   ├── README.md                    # OIC pattern catalog
 │   └── catalog-sync/                # File-based partner integration
+├── edi-x12-erp/                     # X12 850 → sales order, 997 ack, mapping spec
+├── pos-sales-erp/                   # POS audit + GL journal middleware, env configs, scheduler wrapper
+├── legacy-netsuite/                 # Fixed-width layout, landing/prep SQL, delta + NetSuite upserts
+├── fusion-supplier-import/          # Supplier-site readiness, ID resolution, FBDI-style file
+├── ai-dev-workflow/                 # Claude Code CLAUDE.md, subagents, settings + hooks
 ├── plsql/
 │   ├── ddl/                         # Staging and error tables
 │   └── packages/                    # Error framework + ASO quote wrapper
 ├── schemas/                         # JSON Schemas (enforced in CI)
 ├── tools/                           # Python reference implementations
 ├── tests/                           # pytest suite
-└── .github/workflows/ci.yml         # Lint + schema validation + tests
+└── .github/workflows/ci.yml         # Confidentiality scan + lint + schema validation + tests + smoke runs
 ```
 
 </details>
@@ -259,9 +286,13 @@ python tools/validate_catalog.py oic/catalog-sync/samples/catalog-sample.csv
 |---|---|
 | **Integration** | Oracle Integration Cloud Gen2/Gen3, OIC Agent, OCI File Server, SFTP, REST, SOAP/WSDL, JSON, XML, XSLT |
 | **Oracle apps** | EBS R12 (ASO, OM, INV, PL/SQL APIs, concurrent programs), Fusion HCM (REST, Atom feeds, HDL, BI Publisher) |
+| **Oracle Fusion ERP** | Supplier and site loads, FBDI, UCM, ESS jobs, BI Publisher extracts |
+| **NetSuite** | REST record API, sales and transfer orders, externalId upserts |
+| **EDI / B2B** | ANSI X12 850, 855, 856, 810, 997; AS2, VAN, SFTP |
 | **Salesforce** | Sales Cloud (REST, Composite API, Platform Events), Commerce Cloud (OCAPI / SCAPI) |
+| **Legacy & retail** | IBM i-style fixed-width extracts, POS sales audit, GL journal posting |
 | **Security** | OAuth2, mutual TLS, PGP, certificate management |
-| **Engineering** | Python, pytest, ruff, JSON Schema, GitHub Actions, Git |
+| **Engineering** | Python, pytest, ruff, JSON Schema, Oracle SQL, Bash, GitHub Actions, Git, Claude Code |
 
 ---
 
